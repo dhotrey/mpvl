@@ -1,0 +1,63 @@
+name: Release mpvl
+
+on:
+  push:
+    tags: ['v1.0']
+
+permissions:
+  contents: read
+
+jobs:
+  check-master:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that the tagged commit is on master
+        run: |
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/master; then
+            echo "::error::Push the tagged commit to master before releasing."
+            exit 1
+          fi
+
+  linux:
+    needs: check-master
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - name: Install build and test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git curl cmake g++ ninja-build libboost-dev libsqlite3-dev sqlite3 mpv ffmpeg
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compile
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j2
+      - run: ctest --test-dir build --output-on-failure
+      - run: bash scripts/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-release
+          path: build/release/
+          if-no-files-found: error
+
+  release:
+    needs: linux
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-release
+          path: release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes release/*
