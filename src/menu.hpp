@@ -38,6 +38,7 @@ struct Row {
     const Media* media = nullptr;
     string detail{};
     int season = -1;
+    bool all_watched = false;
 };
 
 struct Page {
@@ -112,7 +113,7 @@ class Menu {
                 rows.push_back(
                     {title, shows ? "seasons" : "episodes", nullptr,
                      cfg.show_progress ? std::format("{} / {} watched", count.first, count.second) : "",
-                     season});
+                     season, count.first == count.second});
             }
         } else if (p.screen == "next") {
             heading = "Up next";
@@ -217,6 +218,14 @@ class Menu {
         build();
     }
     Row current() const { return rows.empty() ? Row{} : rows[stack.back().cursor]; }
+    SeasonWatchChange toggle_season(const Row& row) {
+        SeasonWatchChange change{stack.back().show, row.season, !row.all_watched};
+        for (auto& item : library) change.apply(item);
+        if (next) change.apply(*next);
+        notice = row.text + (change.watched ? " marked watched" : " marked unwatched");
+        build();
+        return change;
+    }
     void update(const Media& item) {
         for (auto& m : library)
             if (m.id == item.id) {
@@ -261,7 +270,7 @@ class Menu {
                 {"Ctrl+d / Ctrl+u", "Scroll half a page"},
                 {keys.at("search"), "Search all files, then Enter to navigate"},
                 {"n / N", "Next / previous result"},
-                {"w", "Toggle watched"},
+                {"w", "Toggle watched for a video or season"},
                 {"r / R", "Resume / restart"},
                 {keys.at("help") + " / q", "Toggle help / close library"}};
             int y = 164;

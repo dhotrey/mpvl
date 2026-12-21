@@ -238,6 +238,19 @@ bool Database::remove_root(const fs::path& path) {
     return sqlite3_changes(db_) > 0;
 }
 
+void Database::set_season_watched(const SeasonWatchChange& change) {
+    // Marking a season doesn't represent playback or change watch history.
+    Statement s(db_, R"(
+        UPDATE media SET completed=?1, position=CASE WHEN ?1 THEN position ELSE 0 END
+        WHERE kind='episode' AND title=?2 AND season=?3
+          AND EXISTS(SELECT 1 FROM sources WHERE media_id=media.id AND present)
+    )");
+    s.bind(1, change.watched);
+    s.bind(2, change.title);
+    s.bind(3, change.season);
+    s.run();
+}
+
 void Database::save_progress(const Media& m) {
     Statement s(db_, R"(
         UPDATE media SET position=?,duration=?,completed=?,watched_seconds=?,

@@ -2,7 +2,7 @@ name: Release mpvl
 
 on:
   push:
-    tags: ['v1.0']
+    tags: ['v1.1']
 
 permissions:
   contents: read

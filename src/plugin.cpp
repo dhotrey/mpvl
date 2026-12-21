@@ -402,7 +402,14 @@ class Plugin {
             menu.enter({"Search", "search"});
         else {
             auto row = menu.current();
-            if (row.media) {
+            if (key == "watched" && row.action == "episodes") {
+                auto change = menu.toggle_season(row);
+                if (playing) change.apply(*playing);
+                storage.submit([change](Database& db) -> Action {
+                    db.set_season_watched(change);
+                    return {};
+                });
+            } else if (row.media) {
                 if (key == "watched") {
                     Media item = *row.media;
                     item.completed = !item.completed;

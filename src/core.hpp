@@ -48,6 +48,19 @@ struct Media {
     bool completed = false;
     std::int64_t last_played = 0;
 };
+
+struct SeasonWatchChange {
+    string title;
+    int season;
+    bool watched;
+
+    void apply(Media& item) const {
+        if (item.kind != "episode" || item.title != title || item.season != season) return;
+        item.completed = watched;
+        if (!watched) item.position = 0;
+    }
+};
+
 struct ScanResult {
     int added = 0, updated = 0, unchanged = 0, unavailable = 0;
     std::vector<string> warnings;
@@ -64,6 +77,7 @@ class Database {
     std::vector<Media> for_root(const Root&) const; // includes missing
     void apply_scan(const Root&, const std::vector<Media>& changed, const std::vector<std::int64_t>& missing);
     bool remove_root(const fs::path&); // mark unavailable
+    void set_season_watched(const SeasonWatchChange& change);
     void save_progress(
         const Media&); // by id, write position,duration,completed,watched_seconds; last_played = now
   private:

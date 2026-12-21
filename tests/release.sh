@@ -11,7 +11,7 @@ cp "$root/install.sh" .
 mkdir -p build/deps
 cp "$1/mpvl" "$1/mpvl.so" "$1/LICENSE" build/
 cp -r "$1/deps/dist" "$1/deps/mpv" "$1/deps/toml.hpp" build/deps/
-export GITHUB_REPOSITORY=dhotrey/mpvl GITHUB_REF_NAME=v1.0
+export GITHUB_REPOSITORY=dhotrey/mpvl GITHUB_REF_NAME=v1.1
 bash "$root/scripts/package.sh"
 cd build/release
 sha256sum --check SHA256SUMS

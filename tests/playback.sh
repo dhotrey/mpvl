@@ -59,3 +59,22 @@ player shows
 [[ $(sqlite3 "$db" 'SELECT position BETWEEN 30 AND 33 AND completed=0 AND watched_seconds<10 FROM media WHERE season=1') == 1 ]]
 player resume
 [[ $(sqlite3 "$db" 'SELECT completed FROM media WHERE season=1') == 1 ]]
+
+# A mixed season becomes watched, then a second press clears it. Other
+# seasons and shows are outside the selection, even with the same episode number.
+touch shows/Example.S01E02.mkv shows/Example.S01E03.mkv shows/Other.S01E01.mkv
+"$cli" scan
+sqlite3 "$db" 'UPDATE media SET position=24, watched_seconds=12, last_played=123 WHERE episode=2'
+cat >config/mpv/scripts/driver.lua <<'LUA'
+mp.add_timeout(0.5, function() mp.command("keypress l") end)
+mp.add_timeout(0.7, function() mp.command("keypress w") end)
+mp.add_timeout(1.0, function() print("Playback checks passed") mp.command("quit") end)
+LUA
+season="title='Example' AND season=1"
+player shows
+[[ $(sqlite3 "$db" "SELECT sum(completed) FROM media WHERE $season") == 3 ]]
+[[ $(sqlite3 "$db" "SELECT sum(completed) FROM media WHERE NOT ($season)") == 0 ]]
+[[ $(sqlite3 "$db" 'SELECT position=24 AND watched_seconds=12 AND last_played=123 FROM media WHERE episode=2') == 1 ]]
+player shows
+[[ $(sqlite3 "$db" "SELECT sum(completed)=0 AND sum(position)=0 FROM media WHERE $season") == 1 ]]
+[[ $(sqlite3 "$db" 'SELECT watched_seconds=12 AND last_played=123 FROM media WHERE episode=2') == 1 ]]

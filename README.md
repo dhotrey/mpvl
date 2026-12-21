@@ -71,6 +71,6 @@ ml help          # List all commands
 | `/` | Search across movies and episodes |
 | `Enter` | Play or resume |
 | `R` | Play from the beginning |
-| `w` | Mark watched or unwatched |
+| `w` | Toggle watched status for a video or season |
 | `?` | Show all shortcuts |
 | `q` | Close the library or quit when idle |
